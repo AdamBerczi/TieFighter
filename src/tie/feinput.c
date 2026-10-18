@@ -5,6 +5,7 @@
 #include "tie_runtime/display/classic_framebuffer.h"
 
 #include "tie_runtime/input/input.h"
+#include "tie_runtime/input/keyboard_flight.h"
 
 /* --- Unimplemented module functions --- */
 
@@ -123,6 +124,10 @@ void feinput_checkinput(void) {
 		delta_roll = 120 * joystickroll;
 		inputbuttons |= joybuttons;
 	}
+	/* Merge after mouse/controller axes: keyboard roll needs no joystick and
+	 * never steals mouse yaw/pitch. Physical roll resumes on key release. */
+	if (TieKeyboardFlight_RollHeld())
+		delta_roll = TieKeyboardFlight_Roll();
 
 	/* Thrustmaster top-hat detection (scan codes 222/223) */
 	if (keypress == 222)

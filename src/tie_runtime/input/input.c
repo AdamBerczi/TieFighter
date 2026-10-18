@@ -4,6 +4,7 @@
 #include "tie_runtime/display/classic_display.h"
 #include "tie_runtime/input/controller_mapping.h"
 #include "tie_runtime/input/keyboard_mapping.h"
+#include "tie_runtime/input/keyboard_flight.h"
 #include "tie_runtime/input/mouse_flight.h"
 #include "tie_runtime/runtime/flight_requests.h"
 #include "tie_runtime/snapshot/snapshot.h"
@@ -542,6 +543,7 @@ static bool TieInput_KeyboardGameplay(void) {
 }
 
 void TieInput_BlockKeyboard(void) {
+	TieKeyboardFlight_SetActive(false);
 	keyboard_blocked = true;
 	TieInput_ClearKeys();
 	TieKeyboardMapping_Suspend();
@@ -553,6 +555,17 @@ void TieInput_UpdateKeyboard(const AeronInputSnapshot* input, bool blocked) {
 	if (blocked && !keyboard_blocked)
 		TieInput_BlockKeyboard();
 	keyboard_blocked = blocked;
+	const TieSnapshot* snapshot = TieSnapshot_Current();
+	const bool modern = TieMouseFlight_Options()->modern_kbm && TieInput_CockpitScreen(snapshot) &&
+						snapshot->replay_mode != 2;
+	const bool active = modern && !blocked && capture_active && !TieFlightPause_IsActive();
+	/* Keep the overlay installed while paused or the pointer is released, so
+	 * movement keys cannot fall through to unrelated Classic flight commands.
+	 * Every activation boundary requires a fresh press. */
+	if (active != TieKeyboardFlight_Active())
+		TieKeyboardMapping_Suspend();
+	TieKeyboardFlight_SetActive(active);
+	TieKeyboardMapping_ModernFlight(modern, input);
 	TieKeyboardMapping_Enable(!blocked && keyboard_gameplay, input);
 }
 
@@ -728,12 +741,20 @@ static struct {
 	uint16_t position;
 	uint32_t generation;
 } throttle_baseline;
-void TieInput_ResetThrottle(void) { throttle_baseline.valid = false; }
+void TieInput_ResetThrottle(void) {
+	throttle_baseline.valid = false;
+	TieKeyboardFlight_ResetThrottle();
+}
 uint32_t TieInput_ReadThrottleCommand(bool eligible) {
 	uint16_t position;
 	uint32_t generation;
-	if (!eligible || !TieControllerMapping_ThrottleSample(&position, &generation)) {
+	if (!eligible) {
 		TieInput_ResetThrottle();
+		return UINT32_MAX;
+	}
+	if (!TieControllerMapping_ThrottleSample(&position, &generation)) {
+		/* No physical device must not discard the keyboard's sub-unit travel. */
+		throttle_baseline.valid = false;
 		return UINT32_MAX;
 	}
 	if (!throttle_baseline.valid || throttle_baseline.generation != generation) {

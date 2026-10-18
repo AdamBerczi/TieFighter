@@ -26,6 +26,7 @@ extern const MainMenuLayout mainmenu_layout_tie95;
 extern const MainMenuLayout mainmenu_layout_tie98;
 
 void TieMainMenu_Begin(SceneHeadStruct* scene_head);
+bool TieMainMenu_Active(void);
 
 void TieMainMenu_RunView(ResFile* resource, const char* missing_resource);
 

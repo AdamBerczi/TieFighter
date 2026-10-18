@@ -14,7 +14,8 @@ static struct {
 
 static bool TieMouseOptions_Equal(const TieMouseFlightOptions* left, const TieMouseFlightOptions* right) {
 	return left->enabled == right->enabled && left->mode == right->mode &&
-		   left->sensitivity == right->sensitivity && left->invert_y == right->invert_y;
+		   left->sensitivity == right->sensitivity && left->invert_y == right->invert_y &&
+		   left->modern_kbm == right->modern_kbm && left->throttle_rate == right->throttle_rate;
 }
 
 bool TieMouseOptions_Configure(const TieMouseFlightOptions* requested, TieMouseOptionsApplyFn apply,

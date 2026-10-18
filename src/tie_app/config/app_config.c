@@ -185,7 +185,7 @@ static bool TieAppConfig_ValidateSchemaKeys(const AeronConfigFile* document, boo
 	VALIDATE_KEYS(document, "flight.models", warn, "source", "smooth_angle_degrees", "opt_emissive_strength",
 				  "opt_projectile_emissive_strength");
 	VALIDATE_KEYS(document, "input", warn, "controllers", "gamepad_defaults", "keyboard", "mouse_flight",
-				  "mouse_mode", "mouse_sensitivity", "mouse_invert_y");
+				  "mouse_mode", "mouse_sensitivity", "mouse_invert_y", "flight_profile", "throttle_rate");
 	VALIDATE_KEYS(document, "video", warn, "fullscreen", "hdr", "sdr_content_gamma", "paper_white_nits");
 	VALIDATE_KEYS(document, "render", warn, "anisotropy", "ssao", "temporal_upscaling", "shadows", "tonemap",
 				  "motion_blur", "msaa_samples", "starfield_style");
@@ -533,6 +533,13 @@ static bool TieAppConfig_ParseComplete(const AeronConfigFile* document,
 							   error, capacity) ||
 		!TieAppConfig_ReadBool(document, "flight.fix_axis_input_bias", &out->fix_axis_input_bias, error,
 							   capacity))
+		return false;
+	const char* flight_profile = AeronConfigFile_GetString(document, "input.flight_profile", "classic");
+	if (strcmp(flight_profile, "classic") && strcmp(flight_profile, "modern_kbm"))
+		return TieAppConfig_ConfigError(error, capacity, "invalid input.flight_profile '%s'", flight_profile);
+	out->mouse.modern_kbm = !strcmp(flight_profile, "modern_kbm");
+	if (!TieAppConfig_ReadInt(document, "input.throttle_rate", 1, 100, &out->mouse.throttle_rate, error,
+							  capacity))
 		return false;
 	const char* mouse_mode = AeronConfigFile_GetString(document, "input.mouse_mode", NULL);
 	if (!mouse_mode)
@@ -1132,6 +1139,11 @@ bool TieAppConfig_SetMouse(TieAppConfigState* state, const TieMouseFlightOptions
 		return TieAppConfig_ConfigError(error, capacity, "invalid mouse settings");
 	const TieMouseFlightOptions* defaults = &state->defaults.mouse;
 	if (!AeronConfigFile_Clone(state->user_document, &candidate, &aeron_error) ||
+		!TieAppConfig_SetStringOverride(candidate, "input.flight_profile",
+										mouse->modern_kbm ? "modern_kbm" : "classic",
+										defaults->modern_kbm ? "modern_kbm" : "classic", &aeron_error) ||
+		!TieAppConfig_SetIntOverride(candidate, "input.throttle_rate", mouse->throttle_rate,
+									 defaults->throttle_rate, &aeron_error) ||
 		!TieAppConfig_SetBoolOverride(candidate, "input.mouse_flight", mouse->enabled, defaults->enabled,
 									  &aeron_error) ||
 		!TieAppConfig_SetStringOverride(candidate, "input.mouse_mode", mouse_modes[mouse->mode],

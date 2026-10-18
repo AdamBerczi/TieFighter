@@ -4,6 +4,7 @@
 #include "tie_runtime/audio/imuse_api.h"
 #ifdef TIE_MODERN
 #include "tie_runtime/runtime/flight_requests.h"
+#include "tie_runtime/runtime/quicksave.h"
 #include "tie_runtime/runtime/flight_task.h"
 #include "tie_runtime/runtime/inflight_info_task.h"
 #include "tie_runtime/runtime/replay_session_task.h"
@@ -1432,7 +1433,11 @@ void tie_simulator(int replay_mode) {
 				}
 #endif
 				if (pstate.player_fg_idx < 48 && !fg_array[pstate.player_fg_idx].start_fg_used &&
-					transitions_on && spec_data[pstate.player_spec_num].has_hyperdrive) {
+					transitions_on && spec_data[pstate.player_spec_num].has_hyperdrive
+#ifdef TIE_MODERN
+					&& !TieQuicksave_ResumePending()
+#endif
+				) {
 					saved_drawbackdrop = drawbackdropflag;
 					saved_drawdebris = drawdebrisflag;
 					if (TIE_DISPLAY_DX5)

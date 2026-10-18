@@ -25,6 +25,7 @@
 #include "tie_runtime/flight_assets/service.h"
 #include "tie_runtime/integration/landru_adapter.h"
 #include "tie_runtime/runtime/flight_screen.h"
+#include "tie_runtime/runtime/quicksave.h"
 #include "tie_runtime/runtime/inflight_state.h"
 #include "tie_runtime/runtime/profile.h"
 #include "tie_runtime/runtime/shell_task.h"
@@ -126,6 +127,7 @@ bool TieRuntime_Init(const TieRuntimeConfig* config, char* error, size_t error_c
 }
 
 void TieRuntime_Shutdown(void) {
+	TieQuicksave_Shutdown();
 	/* The application can close while the flight task is still active. Flush
 	 * diagnostics while mission state and storage are still available. */
 	TIE_FLIGHT_TRACE_SHUTDOWN();
@@ -339,7 +341,10 @@ void TieRuntime_Tick(int32_t delta_us) {
 
 	/* Imperative draw hooks require a writable snapshot before tasks run. */
 	TieSnapshotBuilder_BeginTick();
-	if (TieClassicDisplay_FrontendActive()) {
+	const bool restored = TieQuicksave_Service();
+	if (restored) {
+		/* Publish restored state without taking another simulation step. */
+	} else if (TieClassicDisplay_FrontendActive()) {
 		TieRuntime_RunFrontendTasks(delta_us);
 	} else {
 		TieRuntime_ClearFrontendTiming();

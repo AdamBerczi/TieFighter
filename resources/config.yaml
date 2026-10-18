@@ -40,6 +40,9 @@ flight:
     opt_projectile_emissive_strength: 5.0
 
 input:
+  # Flight keyboard overlay; Classic bindings remain stored below.
+  flight_profile: classic # classic | modern_kbm (Modern KB+M)
+  throttle_rate: 25 # percent of full throttle travel per simulation second (1..100)
   mouse_flight: true
   mouse_mode: classic
   mouse_sensitivity: 5
@@ -71,6 +74,16 @@ input:
       escape: back
       view_return_to_cockpit: rightstick
   keyboard:
+    quicksave:
+      - {key: "F5", modifiers: [ctrl]}
+    quickload:
+      - {key: "F9", modifiers: [ctrl]}
+    # Empty Modern held-action lists use W/S/Q/E in live flight. Add sources
+    # here or in Keyboard settings to override each default independently.
+    flight_throttle_up: []
+    flight_throttle_down: []
+    flight_roll_left: []
+    flight_roll_right: []
     info_previous_item:
       - {key: "Up"}
     info_next_item:

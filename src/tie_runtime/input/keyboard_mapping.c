@@ -11,6 +11,8 @@ typedef struct KeyboardPress {
 } KeyboardPress;
 
 static struct {
+	TieKeyboardBindings profile;
+	bool modern;
 	uint16_t actions[AERON_KEY_COUNT][16];
 	KeyboardPress pressed[AERON_KEY_COUNT];
 	TieKeyboardPlatform platform;
@@ -20,6 +22,20 @@ static struct {
 	uint16_t pending;
 	uint16_t observed;
 } g_keyboard;
+
+bool TieKeyboardMapping_Held(TieInputAction action) {
+	if (!g_keyboard.enabled || !g_keyboard.modern)
+		return false;
+	for (int key = 0; key < AERON_KEY_COUNT; ++key)
+		if (g_keyboard.pressed[key].down && g_keyboard.pressed[key].action == action)
+			return true;
+	return false;
+}
+
+TieInputAction TieKeyboardMapping_Action(AeronKeyChord source) {
+	const size_t index = TieKeyboardMapping_Find(&g_keyboard.profile, source);
+	return index == SIZE_MAX ? TIE_INPUT_ACTION_NONE : g_keyboard.profile.bindings[index].action;
+}
 
 void TieKeyboardMapping_SetPolicy(TieKeyboardPlatform platform, bool debug_available) {
 	g_keyboard.platform = platform;
@@ -120,12 +136,49 @@ static void Compile(uint16_t table[AERON_KEY_COUNT][16], const TieKeyboardBindin
 	memset(table, 0, sizeof g_keyboard.actions);
 	for (size_t i = 0; i < profile->count; ++i) {
 		const TieKeyboardBinding* b = &profile->bindings[i];
+		if (!g_keyboard.modern && b->action >= TIE_INPUT_ACTION_FLIGHT_THROTTLE_UP)
+			continue;
 		table[b->source.key][b->source.modifiers] = (uint16_t)b->action;
 	}
+	if (!g_keyboard.modern)
+		return;
+	const char keys[] = { 'w', 's', 'q', 'e' };
+	const TieInputAction displaced[] = { TIE_INPUT_ACTION_CYCLE_WEAPON_GROUP,
+										 TIE_INPUT_ACTION_CYCLE_SHIELD_MODE, TIE_INPUT_ACTION_END_MISSION,
+										 TIE_INPUT_ACTION_TARGET_MY_ATTACKER };
+	const TieInputAction movement[] = { TIE_INPUT_ACTION_FLIGHT_THROTTLE_UP,
+										TIE_INPUT_ACTION_FLIGHT_THROTTLE_DOWN,
+										TIE_INPUT_ACTION_FLIGHT_ROLL_LEFT,
+										TIE_INPUT_ACTION_FLIGHT_ROLL_RIGHT };
+	for (int i = 0; i < 4; ++i) {
+		const int key = AERON_KEY_A + keys[i] - 'a';
+		/* Reserve plain movement keys; modified communications and eject stay
+		 * intact. Offer displaced actions on Ctrl+key unless already bound. */
+		if (!table[key][AERON_KEY_MOD_CTRL])
+			table[key][AERON_KEY_MOD_CTRL] = (uint16_t)displaced[i];
+		if (table[key][0] < TIE_INPUT_ACTION_FLIGHT_THROTTLE_UP)
+			table[key][0] = 0;
+		bool configured = false;
+		for (size_t j = 0; j < profile->count; ++j)
+			configured |= profile->bindings[j].action == movement[i];
+		if (!configured && !table[key][0])
+			table[key][0] = (uint16_t)movement[i];
+	}
+}
+
+void TieKeyboardMapping_ModernFlight(bool active, const AeronInputSnapshot* input) {
+	if (g_keyboard.modern == active)
+		return;
+	const bool enabled = g_keyboard.enabled;
+	TieKeyboardMapping_Suspend();
+	g_keyboard.modern = active;
+	Compile(g_keyboard.actions, &g_keyboard.profile);
+	TieKeyboardMapping_Enable(enabled, input);
 }
 
 void TieKeyboardMapping_Install(const TieKeyboardBindings* profile) {
 	TieKeyboardMapping_Suspend();
+	g_keyboard.profile = *profile;
 	Compile(g_keyboard.actions, profile);
 	g_keyboard.has_buttons = false;
 	for (size_t i = 0; i < profile->count; ++i)

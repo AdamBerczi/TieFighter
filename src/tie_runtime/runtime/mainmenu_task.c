@@ -66,6 +66,9 @@ typedef struct MainMenuTask {
 	bool tie98;
 } MainMenuTask;
 
+static bool mainmenu_active;
+bool TieMainMenu_Active(void) { return mainmenu_active; }
+
 static LandruTaskStepResult mainmenu_step(void* self) {
 	MainMenuTask* task = self;
 	if (task->started)
@@ -82,6 +85,7 @@ static LandruTaskStepResult mainmenu_step(void* self) {
 }
 
 static void mainmenu_end(void* self) {
+	mainmenu_active = false;
 	MainMenuTask* task = self;
 	if (!task->started)
 		return;
@@ -114,6 +118,7 @@ void TieMainMenu_Begin(SceneHeadStruct* scene_head) {
 	MainMenuTask* task = landru_task_push(&mainmenu_vtable);
 	if (!task)
 		return;
+	mainmenu_active = true;
 	task->scene_head = scene_head;
 	task->tie98 = TieProfile_UsesTie98Frontend();
 }

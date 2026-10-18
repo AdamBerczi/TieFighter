@@ -371,6 +371,8 @@ set(TIE_RUNTIME_SOURCES
     src/tie_runtime/runtime/inflight_info_task.c
     src/tie_runtime/runtime/register_task.c
     src/tie_runtime/runtime/flight_task.c
+    src/tie_runtime/runtime/quicksave.c
+    src/tie_runtime/storage/quicksave_file.c
     src/tie_runtime/runtime/flight_task.h
     src/tie_runtime/runtime/flight_requests.c
     src/tie_runtime/runtime/flight_requests.h
@@ -435,6 +437,7 @@ set(TIE_RUNTIME_SOURCES
     src/tie_runtime/presentation/pilot_name.c
     src/tie_runtime/presentation/pilot_name.h
     src/tie_runtime/input/keyboard_mapping.c
+    src/tie_runtime/input/keyboard_flight.c
     src/tie_runtime/input/actions.c
     src/tie_runtime/input/actions.h
     src/tie_runtime/input/input.c

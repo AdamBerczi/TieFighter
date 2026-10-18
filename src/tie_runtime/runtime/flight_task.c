@@ -1,4 +1,5 @@
 #include "tie_runtime/runtime/flight_task.h"
+#include "tie_runtime/runtime/quicksave.h"
 #include "tie_runtime/runtime/flight_requests.h"
 #include "tie_runtime/runtime/inflight_info_task.h"
 #include "tie_runtime/runtime/replay_session_task.h"
@@ -179,6 +180,7 @@ static const LandruTaskVtable flight_mission_task_vt = {
  * push the flight loop from outside this module. FlightTask is zero-initialized
  * by the task runner. */
 void TieFlightTask_BeginMission(void) {
+	(void)TieQuicksave_RestorePending();
 	/* Tag the snapshot scene-kind for any modern renderer reading
 	 * TieSnapshot_Current during this scene. Sticks across the
 	 * flight task's lifetime; reset by whichever modal pushes next

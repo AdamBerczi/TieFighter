@@ -2,6 +2,10 @@
 
 #include "aeron/main.h"
 
+#ifdef _WIN32
+#include <SDL3/SDL_hints.h>
+#endif
+
 #include <stdio.h>
 #include <string.h>
 
@@ -47,6 +51,11 @@ static int TieMain_ParseOptions(int argc, char* argv[], TieLaunchOptions* out) {
 }
 
 int main(int argc, char* argv[]) {
+#ifdef _WIN32
+	/* Bind physical keys, including international/OEM keys, through SDL's raw
+	 * keyboard backend. Text input still uses the active Windows layout. */
+	SDL_SetHint(SDL_HINT_WINDOWS_RAW_KEYBOARD, "1");
+#endif
 	TieLaunchOptions launch;
 	const int status = TieMain_ParseOptions(argc, argv, &launch);
 	return status ? status : TieApplication_Run(&launch);

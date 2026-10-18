@@ -27,13 +27,18 @@ static struct {
 	float stick_x, stick_y;
 	uint64_t interval_us;
 } mouse = {
-	.options = { .enabled = true, .mode = TIE_MOUSE_CLASSIC, .sensitivity = 5, .invert_y = true },
+	.options = { .enabled = true,
+				 .mode = TIE_MOUSE_CLASSIC,
+				 .sensitivity = 5,
+				 .invert_y = true,
+				 .throttle_rate = 25 },
 };
 
 bool TieMouseFlight_OptionsValid(const TieMouseFlightOptions* options) {
 	return options && (options->mode == TIE_MOUSE_VIRTUAL_STICK || options->mode == TIE_MOUSE_CLASSIC) &&
 		   options->sensitivity >= TIE_MOUSE_SENSITIVITY_MIN &&
-		   options->sensitivity <= TIE_MOUSE_SENSITIVITY_MAX;
+		   options->sensitivity <= TIE_MOUSE_SENSITIVITY_MAX && options->throttle_rate >= 1 &&
+		   options->throttle_rate <= 100;
 }
 
 void TieMouseFlight_Reset(void) {

@@ -1,6 +1,63 @@
 #include "tie_app/settings/keyboard_page.h"
+#include <SDL3/SDL_keyboard.h>
 #include <stdio.h>
 #include <string.h>
+
+static void FormatSource(char* text, size_t capacity, AeronKeyChord source) {
+	char physical[128];
+	TieKeyboardMapping_FormatSource(physical, sizeof physical, source);
+	const char* name = AeronKey_Name((AeronKey)source.key);
+	SDL_Keycode code = SDL_GetKeyFromScancode((SDL_Scancode)source.key, SDL_KMOD_NONE, true);
+	const char* local = SDL_GetKeyName(code);
+	char unicode[24];
+	/* The shipped menu atlas has ASCII glyphs only. Spell accented labels
+	 * explicitly instead of drawing an indistinguishable '?' for each key. */
+	switch (code) {
+		case 0x00e1:
+			local = "A acute";
+			break;
+		case 0x00e9:
+			local = "E acute";
+			break;
+		case 0x00ed:
+			local = "I acute";
+			break;
+		case 0x00f3:
+			local = "O acute";
+			break;
+		case 0x00f6:
+			local = "O umlaut";
+			break;
+		case 0x0151:
+			local = "O double acute";
+			break;
+		case 0x00fa:
+			local = "U acute";
+			break;
+		case 0x00fc:
+			local = "U umlaut";
+			break;
+		case 0x0171:
+			local = "U double acute";
+			break;
+		default:
+			for (const unsigned char* p = (const unsigned char*)local; p && *p; ++p) {
+				if (*p >= 128) {
+					snprintf(unicode, sizeof unicode, "U+%04X", (unsigned)code);
+					local = unicode;
+					break;
+				}
+			}
+			break;
+	}
+	/* Keep config IDs physical and stable, but show the label on the user's
+	 * keyboard. The physical name also makes layouts with duplicate labels clear. */
+	if (local && local[0] && strcmp(local, name))
+		snprintf(text, capacity, "%.*s%s (%s)", (int)(strlen(physical) - strlen(name)), physical, local,
+				 name);
+	else
+		snprintf(text, capacity, "%s", physical);
+}
 
 void TieKeyboardSettings_Open(TieKeyboardSettings* settings, const TieAppConfigState* config) {
 	memset(settings, 0, sizeof *settings);
@@ -72,7 +129,7 @@ static void DescribeAction(const TieKeyboardBindings* profile, TieInputAction ac
 		if (profile->bindings[i].action != action)
 			continue;
 		char label[128];
-		TieKeyboardMapping_FormatSource(label, sizeof label, profile->bindings[i].source);
+		FormatSource(label, sizeof label, profile->bindings[i].source);
 		size_t length = strlen(text);
 		int written = snprintf(text + length, capacity - length, "%s%s", length ? "   " : "", label);
 		if (written < 0 || (size_t)written >= capacity - length)
@@ -83,6 +140,9 @@ static void DescribeAction(const TieKeyboardBindings* profile, TieInputAction ac
 }
 
 void TieKeyboardSettings_Draw(TieKeyboardSettings* settings, AeronUiContext* ui) {
+	AeronUi_Help(ui,
+				 "Bindings use physical keys. Press Add Binding, release keys, then press a key or "
+				 "combination. Accent names identify local keys; configuration keeps physical key names.");
 	TieBindingsEditor_Category(&settings->editor, ui);
 	AeronKeyChord source;
 	if (Captured(settings, ui, "Find Binding...", "Press to identify", &source)) {
@@ -129,8 +189,7 @@ static void Detail(TieKeyboardSettings* settings, AeronUiContext* ui) {
 	for (size_t i = 0; i < settings->draft.count; ++i) {
 		if (settings->draft.bindings[i].action != settings->editor.selected_action)
 			continue;
-		TieKeyboardMapping_FormatSource(labels[count], sizeof labels[count],
-										settings->draft.bindings[i].source);
+		FormatSource(labels[count], sizeof labels[count], settings->draft.bindings[i].source);
 		items[count] = (AeronUiListItem) { .id = i, .label = labels[count] };
 		++count;
 	}
@@ -171,7 +230,7 @@ void TieKeyboardSettings_DrawModals(TieKeyboardSettings* settings, AeronUiContex
 									const TieAppConfigState* config) {
 	if (settings->conflict_open) {
 		char label[128];
-		TieKeyboardMapping_FormatSource(label, sizeof label, settings->pending);
+		FormatSource(label, sizeof label, settings->pending);
 		if (TieBindingsEditor_Conflict(ui, &settings->conflict_open, label, settings->conflicting_action,
 									   settings->editor.selected_action)) {
 			size_t existing = TieKeyboardMapping_Find(&settings->draft, settings->pending);

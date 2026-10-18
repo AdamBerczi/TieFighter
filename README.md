@@ -83,6 +83,102 @@ Flight can be played with a mouse and keyboard, gamepad, or joystick. Mouse
 flight offers both classic controls and a virtual stick, with adjustable
 sensitivity and Y-axis inversion.
 
+### Keyboard bindings and international layouts
+
+On the **Keyboard** page, choose an action and **Add Binding**, release any held
+keys, then press the desired key or combination. Bindings use physical key
+positions, including punctuation, ISO and international keys. The menu shows
+the active layout's label followed by the physical name when they differ.
+The ASCII menu font uses accent names (for example, `E acute (;)` for É and
+`U double acute (\)` for Ű). Other non-ASCII labels use Unicode code points.
+Configuration files retain the
+physical names so existing bindings remain stable across layout changes.
+Windows uses SDL's raw keyboard backend; text entry still follows your layout.
+
+### Modern keyboard and mouse flight
+
+In **OpenTIE Settings → Mouse**, select **Flight Control Preset → Modern KB+M**.
+The default **Classic** preset keeps the original bindings. Mouse steering still
+uses the existing Classic or Virtual Stick mode, sensitivity, invert-Y setting,
+and relative capture; select either mouse mode to taste. Enable Mouse Flight
+Control to capture the pointer. No joystick or gamepad is required.
+
+| Input | Modern KB+M action |
+|---|---|
+| Mouse X / Y | Yaw / pitch |
+| Hold W / S | Smoothly increase / decrease throttle |
+| Hold Q / E | Roll left / right independently of mouse steering |
+| Left mouse button | Fire selected weapon |
+| Ctrl+W | Cycle weapon group |
+| Ctrl+S | Cycle shield direction |
+| Ctrl+Q | End mission |
+| Ctrl+E | Target my attacker |
+
+Throttle stays at its current setting on release. Opposite keys cancel each
+other. **Throttle Rate (%/second)** defaults to 25, giving four seconds from
+zero to full throttle. It uses simulation time, so render FPS does not affect
+the rate. Throttle presets, speed matching, SLAM, and controller throttle remain
+available. A physical throttle movement or a discrete keyboard command takes
+priority on its input sample; subsequent W/S samples start at the current engine
+throttle setting.
+
+The Modern bindings apply only to captured, focused, unpaused live flight.
+Menus, information rooms, maps, and replay playback keep their existing input
+behavior. Release and press held keys again after returning to flight.
+Shift+W/S/E communications and Alt+E eject are preserved. Ctrl alternatives are
+installed only when those chords have no existing binding. Existing bindings
+for other keys and controller inputs remain available.
+
+To customize held controls, bind the **Modern: Hold to…** actions on the
+**Keyboard** page. Each empty action list uses its W/S/Q/E default; a nonempty
+list replaces that action's default. Plain W/S/Q/E are reserved during Modern
+flight, even when their movement actions are rebound. Explicit Modern bindings
+take priority over defaults. The overlay does not overwrite your stored Classic
+bindings; these return when selecting Classic or leaving live flight.
+
+The corresponding YAML settings are `input.flight_profile: modern_kbm` (or
+`classic`) and `input.throttle_rate: 25` (integer 1–100). Optional held action
+lists under `input.keyboard` are `flight_throttle_up`, `flight_throttle_down`,
+`flight_roll_left`, and `flight_roll_right`, using the existing key/modifier
+syntax. Mouse options remain independent. Modern inputs use the existing ship
+axis scaling and absolute throttle pathway, including the existing V6 replay
+fields; the replay format is unchanged.
+
+Headless flight-input regression tests can be built without SDL, a GPU, or game
+data (initialize the repository submodules first):
+
+```sh
+cmake -S tests -B build/input-tests
+cmake --build build/input-tests
+ctest --test-dir build/input-tests --output-on-failure
+```
+
+## Mid-mission quicksave and resume
+
+Press **Ctrl+F5** during live flight to save to one persistent quicksave slot.
+Press **Ctrl+F9** to restore it during the same mission. These bindings work with
+both Classic and Modern KB+M and can be changed on the **Keyboard** settings page.
+Plain F5 and F9 retain their original targeting and weapon-energy controls.
+
+After quitting and restarting OpenTIE, press **Ctrl+F9** at the concourse, or
+choose **OpenTIE Settings → Game → Resume Quicksave**. OpenTIE loads the saved
+pilot and mission resources, then restores the saved flight state. To load a
+save from a different mission or pilot, return to the concourse first.
+
+The slot is `quicksave.otq` in OpenTIE's user-data folder alongside pilot files.
+Saving replaces the slot atomically; a failed save keeps the previous one.
+The save contains the mission's checkpoint regions, craft and weapon state,
+AI/flight-group state, objectives, timers, RNG, message history, camera and
+high-rate simulation timing. Native object/player pointers are rebuilt on load.
+
+Quicksave is unavailable in hyperspace, menus, replay playback, after mission
+end, or while paused. Saves require the same build/layout, frontend, flight
+engine, model source, renderer, update-rate setting and original mission data.
+Incompatible or damaged saves are rejected. Keep the associated pilot installed.
+Loading stops the current flight recording; press C to start a fresh recording
+from the restored state. The replay format is unchanged. Music/voice playback
+is not part of the mission checkpoint.
+
 ## Getting started
 
 1. Download the latest package for your platform from

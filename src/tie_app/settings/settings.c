@@ -16,6 +16,8 @@
 #include "tie_app/settings/keyboard_page.h"
 #include "tie_app/settings/launch_options.h"
 #include "tie_app/settings/mouse_options.h"
+#include "tie_runtime/runtime/quicksave.h"
+#include "tie_runtime/runtime/mainmenu_task.h"
 #include "tie_app/settings/video_options.h"
 #include "tie_app/setup/installation_ui.h"
 #include "tie_remaster/remaster.h"
@@ -617,6 +619,13 @@ static void TieSettings_DrawPathPicker(AeronUiContext* ui) {
 }
 
 static void TieSettings_GamePage(AeronUiContext* ui) {
+	if (TieMainMenu_Active()) {
+		if (AeronUi_Button(ui, "Resume Quicksave")) {
+			TieQuicksave_Request(true);
+			TieSettings_Toggle();
+		}
+		AeronUi_Help(ui, "Ctrl+F5 saves during flight. Ctrl+F9 loads, including after restarting OpenTIE.");
+	}
 	static const char* const versions[] = { "TIE95", "TIE98" };
 	static const char* const renderers[] = { "Software", "Direct3D" };
 	static const char* const update_rates[] = { "Native", "TIE95", "Unlocked" };
@@ -738,6 +747,17 @@ static void TieSettings_MousePage(AeronUiContext* ui) {
 	TieMouseFlightOptions mouse;
 	TieMouseOptions_Get(&mouse);
 	const TieMouseFlightOptions previous = mouse;
+	static const char* const profiles[] = { "Classic", "Modern KB+M" };
+	int profile = mouse.modern_kbm ? 1 : 0;
+	if (AeronUi_Selector(ui, "Flight Control Preset", &profile, profiles, 2))
+		mouse.modern_kbm = profile == 1;
+	if (mouse.modern_kbm) {
+		AeronUi_SliderInt(ui, "Throttle Rate (%/second)", &mouse.throttle_rate, 1, 100, 1, "%d");
+		AeronUi_Help(ui, "Hold W/S: throttle. Hold Q/E: roll. Ctrl+W/S/Q/E: weapon group, shields, end "
+						 "mission, attacker.");
+		AeronUi_Help(ui, "Rebind Modern held actions on the Keyboard page. Empty lists use W/S/Q/E. Modified "
+						 "commands are preserved.");
+	}
 	AeronUi_Header(ui, "Mouse Flight Control");
 	int enabled = mouse.enabled;
 	if (AeronUi_Toggle(ui, "Mouse Flight Control", &enabled))
@@ -766,7 +786,8 @@ static void TieSettings_MousePage(AeronUiContext* ui) {
 	if (AeronUi_Button(ui, "Restore Defaults"))
 		mouse = g_settings.config->defaults.mouse;
 	if (mouse.enabled != previous.enabled || mouse.mode != previous.mode ||
-		mouse.sensitivity != previous.sensitivity || mouse.invert_y != previous.invert_y) {
+		mouse.sensitivity != previous.sensitivity || mouse.invert_y != previous.invert_y ||
+		mouse.modern_kbm != previous.modern_kbm || mouse.throttle_rate != previous.throttle_rate) {
 		char error[512];
 		if (!TieMouseOptions_Set(&mouse, error, sizeof error))
 			TieSettings_SettingsReportError(error);

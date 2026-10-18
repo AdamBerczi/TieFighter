@@ -26,6 +26,7 @@
 #ifdef TIE_MODERN
 #include "tie_runtime/audio/music_policy.h"
 #include "tie_runtime/runtime/armship_task.h"
+#include "tie_runtime/runtime/quicksave.h"
 #include "tie_runtime/runtime/blueprint_task.h"
 #include "tie_runtime/runtime/brief_task.h"
 #include "tie_runtime/runtime/combat_task.h"
@@ -217,6 +218,10 @@ int32_t shell_Shell(int32_t scene, int32_t script) {
 #endif
 				} else {
 					shipext_Mission_Enter(cur_scene);
+#ifdef TIE_MODERN
+					TieQuicksave_SetMissionScene(cur_scene);
+					TieQuicksave_PrepareMission();
+#endif
 					gamesnd_game_Set_Flight_Sound();
 					xstream_Exit_Stream_Engine(0);
 					transitions_on = (uint8_t)options_gbl.transition_active;

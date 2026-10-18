@@ -40,6 +40,10 @@ bool TieKeyboardMapping_Equal(const TieKeyboardBindings* a, const TieKeyboardBin
 void TieKeyboardMapping_Sort(TieKeyboardBindings* profile);
 void TieKeyboardMapping_Remove(TieKeyboardBindings* profile, size_t index);
 void TieKeyboardMapping_Install(const TieKeyboardBindings* profile);
+/* Overlay live-flight bindings without modifying the stored Classic profile. */
+void TieKeyboardMapping_ModernFlight(bool active, const AeronInputSnapshot* input);
+bool TieKeyboardMapping_Held(TieInputAction action);
+TieInputAction TieKeyboardMapping_Action(AeronKeyChord source);
 void TieKeyboardMapping_Suspend(void);
 void TieKeyboardMapping_Enable(bool enabled, const AeronInputSnapshot* input);
 void TieKeyboardMapping_BeginFrame(const AeronInputSnapshot* input);

@@ -4,6 +4,7 @@
 #include "tie_runtime/input/actions.h"
 
 #include "tie_runtime/input/input.h"
+#include "tie_runtime/runtime/quicksave.h"
 
 #include <stdint.h>
 #include <string.h>
@@ -15,6 +16,7 @@ typedef enum TieInputActionKind {
 	TIE_INPUT_ACTION_KIND_BUTTON_BIT,     /* param = bit index (0..3) */
 	TIE_INPUT_ACTION_KIND_KEYPRESS_ASCII, /* param = ASCII byte / collapsed UserKey */
 	TIE_INPUT_ACTION_KIND_KEYPRESS_SCAN,  /* param = DOS scan code (engine sees scan+128) */
+	TIE_INPUT_ACTION_KIND_QUICKSAVE,
 } TieInputActionKind;
 
 typedef struct TieInputActionDef {
@@ -27,6 +29,21 @@ typedef struct TieInputActionDef {
 
 /* Action -> (kind, param) table. Indexed by TieInputAction. */
 static const TieInputActionDef g_action_defs[TIE_INPUT_ACTION_COUNT] = {
+	[TIE_INPUT_ACTION_QUICKSAVE] = { "quicksave", "Quicksave Mission", TIE_INPUT_ACTION_CATEGORY_SYSTEM,
+									 TIE_INPUT_ACTION_KIND_QUICKSAVE, 0 },
+	[TIE_INPUT_ACTION_QUICKLOAD] = { "quickload", "Quickload / Resume Mission",
+									 TIE_INPUT_ACTION_CATEGORY_SYSTEM, TIE_INPUT_ACTION_KIND_QUICKSAVE, 1 },
+	[TIE_INPUT_ACTION_FLIGHT_THROTTLE_UP] = { "flight_throttle_up", "Modern: Hold to Increase Throttle (W)",
+											  TIE_INPUT_ACTION_CATEGORY_THROTTLE, TIE_INPUT_ACTION_KIND_NONE,
+											  0 },
+	[TIE_INPUT_ACTION_FLIGHT_THROTTLE_DOWN] = { "flight_throttle_down",
+												"Modern: Hold to Decrease Throttle (S)",
+												TIE_INPUT_ACTION_CATEGORY_THROTTLE,
+												TIE_INPUT_ACTION_KIND_NONE, 0 },
+	[TIE_INPUT_ACTION_FLIGHT_ROLL_LEFT] = { "flight_roll_left", "Modern: Hold to Roll Left (Q)",
+											TIE_INPUT_ACTION_CATEGORY_VIEW, TIE_INPUT_ACTION_KIND_NONE, 0 },
+	[TIE_INPUT_ACTION_FLIGHT_ROLL_RIGHT] = { "flight_roll_right", "Modern: Hold to Roll Right (E)",
+											 TIE_INPUT_ACTION_CATEGORY_VIEW, TIE_INPUT_ACTION_KIND_NONE, 0 },
 	[TIE_INPUT_ACTION_NONE] = { "none", "None", TIE_INPUT_ACTION_CATEGORY_SYSTEM, TIE_INPUT_ACTION_KIND_NONE,
 								0 },
 
@@ -332,6 +349,10 @@ static void TieActions_ApplyAction(TieInputAction action, bool pressed) {
 		return;
 	definition = &g_action_defs[action];
 	switch (definition->kind) {
+		case TIE_INPUT_ACTION_KIND_QUICKSAVE:
+			if (pressed)
+				TieQuicksave_Request(definition->param != 0);
+			break;
 		case TIE_INPUT_ACTION_KIND_BUTTON_BIT: {
 			uint16_t bit = (uint16_t)(1u << (definition->param & 0xF));
 			if (pressed) {
@@ -370,6 +391,8 @@ void TieInputActions_DispatchController(TieInputAction action, bool pressed) {
 }
 
 void TieInputActions_DispatchKeyboard(TieInputAction action, bool pressed, bool repeat) {
+	if (repeat && (action == TIE_INPUT_ACTION_QUICKSAVE || action == TIE_INPUT_ACTION_QUICKLOAD))
+		return;
 	if (!repeat || (action != TIE_INPUT_ACTION_PAUSE && !TieInputActions_ButtonBit(action)))
 		TieActions_ApplyAction(action, pressed);
 }

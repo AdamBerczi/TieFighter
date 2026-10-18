@@ -6,6 +6,8 @@
 #include "tie_runtime/input/input.h"
 #include "tie_runtime/input/keyboard_mapping.h"
 #include "tie_runtime/snapshot/snapshot.h"
+#include "tie_runtime/runtime/quicksave.h"
+#include "tie_runtime/runtime/mainmenu_task.h"
 
 static void TieHotkeys_ReconcileFullscreen(TieHotkeys* hotkeys) {
 	const int fullscreen = Aeron_Fullscreen();
@@ -108,6 +110,20 @@ TieHotkeysFrame TieHotkeys_Process(TieHotkeys* hotkeys, const AeronInputSnapshot
 		return frame;
 
 	TieHotkeys_ReconcileFullscreen(hotkeys);
+	/* Frontend text entry keeps its raw keyboard path. Only the concourse
+	 * accepts the configured resume binding, and never while settings capture it. */
+	const TieSnapshot* snapshot = TieSnapshot_Current();
+	if (input && input->has_focus && !input->key_events_overflow && !TieSettings_Open() && snapshot &&
+		snapshot->scene_kind == TIE_SCENE_FRONTEND && TieMainMenu_Active()) {
+		for (uint16_t i = 0; i < input->key_event_count; ++i) {
+			const AeronKeyEvent* event = &input->key_events[i];
+			if (event->down && !event->repeat &&
+				TieKeyboardMapping_Action(event->chord) == TIE_INPUT_ACTION_QUICKLOAD) {
+				TieQuicksave_Request(true);
+				TieInput_SuppressKey(event->chord.key);
+			}
+		}
+	}
 	if (!TieSettings_CapturesKeyboard()) {
 		TieHotkeys_ProcessDebugUi(input);
 		TieHotkeys_ProcessFullscreen(input);

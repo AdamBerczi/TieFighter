@@ -1,4 +1,5 @@
 #include "tie_app/frame_loop.h"
+#include "tie_runtime/runtime/quicksave.h"
 
 #include "tie_runtime/input/controller_mapping.h"
 #include <stdbool.h>
@@ -164,6 +165,17 @@ void TieFrameLoop_Run(void) {
 			TieInput_BeginFrame(delta_us);
 		if (!hotkey_frame.paused && !menu_open && !focus_paused)
 			TieRuntime_Tick(delta_us);
+		const char* save_status = TieQuicksave_ConsumeStatus();
+		if (save_status && TieSnapshot_Current() && TieSnapshot_Current()->scene_kind != TIE_SCENE_FLIGHT &&
+			!TieQuicksave_ResumePending()) {
+			const AeronMessageBoxButton button = { .id = 0, .label = "OK", .is_default = 1, .is_cancel = 1 };
+			Aeron_ShowMessageBox(&(AeronMessageBoxOptions) { .kind = AERON_MESSAGE_BOX_INFORMATION,
+															 .title = "Mission Quicksave",
+															 .message = save_status,
+															 .buttons = &button,
+															 .button_count = 1 },
+								 NULL);
+		}
 		if (TieRuntime_ConsumeSettingsMenuRequest()) {
 			const bool was_open = TieSettings_Open();
 			TieSettings_Show();

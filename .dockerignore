@@ -1,0 +1,6 @@
+# Keep local compiler downloads, caches, and generated outputs out of builds.
+build*/
+cmake-build-*/
+.cache/
+**/.git
+.idea/

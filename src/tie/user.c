@@ -27,6 +27,8 @@
 #include "tie_runtime/hooks/axis_input.h"
 #include "tie_runtime/hooks/orientation.h"
 #include "tie_runtime/input/input.h"
+#include "tie_runtime/input/keyboard_flight.h"
+#include "tie_runtime/input/mouse_flight.h"
 #include "tie_runtime/runtime/exports.h"
 #include "tie_runtime/runtime/flight_requests.h"
 #include "tie_runtime/runtime/inflight_state.h"
@@ -385,8 +387,17 @@ void user_userinterface(void) {
 
 		if (!TieUserTiming_ThrottleCommandEligible())
 			(void)TieInput_ReadThrottleCommand(false);
-		else if (acceleratedtimesetting <= 1u || !acceleratedtimectr)
+		else if (acceleratedtimesetting <= 1u || !acceleratedtimectr) {
 			inputthrottle = TieInput_ReadThrottleCommand(true);
+			/* Physical throttle movement and discrete commands take priority.
+			 * Record the synthesized absolute command in the existing V6 slot. */
+			if (inputthrottle == UINT32_MAX && !inputkey)
+				inputthrottle = TieKeyboardFlight_Throttle(pstate.player_craft->throttle_speed,
+														   (uint32_t)frameticks * 4000u,
+														   TieMouseFlight_Options()->throttle_rate);
+			else
+				TieKeyboardFlight_ResetThrottle();
+		}
 
 		/* Phase 4: append to record tape. */
 		if (recordingreplay == 1) {

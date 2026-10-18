@@ -115,6 +115,14 @@ typedef enum TieInputAction {
 	TIE_INPUT_ACTION_INFO_PREVIOUS_ITEM, /* Up — previous item / scroll up */
 	TIE_INPUT_ACTION_INFO_NEXT_ITEM,     /* Down — next item / scroll down */
 
+	TIE_INPUT_ACTION_QUICKSAVE,
+	TIE_INPUT_ACTION_QUICKLOAD,
+
+	/* Held flight axes; interpreted only by the Modern KB+M adapter. */
+	TIE_INPUT_ACTION_FLIGHT_THROTTLE_UP,
+	TIE_INPUT_ACTION_FLIGHT_THROTTLE_DOWN,
+	TIE_INPUT_ACTION_FLIGHT_ROLL_LEFT,
+	TIE_INPUT_ACTION_FLIGHT_ROLL_RIGHT,
 	TIE_INPUT_ACTION_COUNT
 } TieInputAction;
 

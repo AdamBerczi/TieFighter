@@ -15,6 +15,9 @@ typedef struct TieMouseFlightOptions {
 	TieMouseFlightMode mode;
 	int sensitivity;
 	bool invert_y;
+	/* Keyboard flight profile is independent of the mouse steering mode. */
+	bool modern_kbm;
+	int throttle_rate; /* percent of full travel per simulation second, 1..100 */
 } TieMouseFlightOptions;
 
 bool TieMouseFlight_OptionsValid(const TieMouseFlightOptions* options);
